@@ -75,6 +75,7 @@ const seedData = async () => {
       description:
         'Plan and draft 30 days of social content across LinkedIn, Twitter, and Instagram for the talent portal launch.',
       assignedTo: talent2._id,
+      status: "Claimed",
       dueDate: '2024-07-01',
       createdBy: admin._id,
     },

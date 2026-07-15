@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { deleteTask } from '../../api/tasks';
 
 /* ── SVG Action Icons ── */
@@ -43,12 +44,21 @@ const STATUS_CLASS = {
 
 const TasksTable = ({ tasks, onEdit, onRefresh }) => {
 
+  const [deletingId, setDeletingId] = useState(null);
+
   const handleDelete = async (id) => {
     try {
-      await deleteTask(id);
-      onRefresh();
-    } catch {
-      alert('Failed to delete task');
+
+        setDeletingId(id);
+
+        await deleteTask(id);
+
+        onRefresh();
+
+    } finally {
+
+        setDeletingId(null);
+
     }
   };
 
@@ -66,8 +76,8 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse" style={{ fontSize: '13.5px' }}>
+    <div className="w-full overflow-x-auto">
+      <table className="min-w-[900px] w-full border-collapse" style={{ fontSize: '13.5px' }}>
         <thead>
           <tr>
             <th className="table-th">Title</th>
@@ -85,15 +95,18 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
               style={{ animationDelay: `${i * 0.05}s` }}>
 
               {/* Title + description */}
-              <td className="table-td" style={{ maxWidth: '260px' }}>
+              <td className="table-td min-w-[240px]" style={{ maxWidth: "260px" }}>
                 <span className="block font-semibold truncate"
                   style={{ color: '#E5E2E1', fontFamily: 'Inter, sans-serif', marginBottom: '2px' }}>
                   {task.title || '—'}
                 </span>
                 {task.description && (
-                  <span className="block truncate" style={{ color: '#4B5563', fontSize: '12px', maxWidth: '240px' }}>
-                    {task.description}
-                  </span>
+                    <div
+                      className="prose prose-invert max-w-none"
+                      dangerouslySetInnerHTML={{
+                        __html: task.description,
+                      }}
+                    />
                 )}
               </td>
 
@@ -106,7 +119,7 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
               </td>
 
               {/* Assigned to */}
-              <td className="table-td" style={{ whiteSpace: 'nowrap' }}>
+              <td className="table-td whitespace-nowrap min-w-[170px]" style={{ whiteSpace: 'nowrap' }}>
                 {task.assignedTo ? (
                   <div className="flex items-center gap-2">
                     <div
@@ -126,7 +139,7 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
               </td>
 
               {/* Due date */}
-              <td className="table-td" style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>
+              <td className="table-td whitespace-nowrap min-w-[120px]" style={{ color: '#6B7280', whiteSpace: 'nowrap' }}>
                 {fmtDate(task.dueDate)}
               </td>
 
@@ -136,7 +149,7 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
               </td>
 
               {/* Actions */}
-              <td className="table-td">
+              <td className="table-td whitespace-nowrap min-w-[90px]">
                 <div className="flex gap-1.5">
                   <button
                     onClick={() => onEdit(task)}
@@ -147,8 +160,13 @@ const TasksTable = ({ tasks, onEdit, onRefresh }) => {
                   <button
                     onClick={() => handleDelete(task._id)}
                     title="Delete task"
-                    className="action-btn action-btn-delete">
-                    <IconDelete />
+                    className="action-btn action-btn-delete"
+                    disabled={deletingId === task._id}>
+                      {deletingId === task._id
+                      ?
+                      "Deleting..."
+                      :
+                      <IconDelete />}
                   </button>
                 </div>
               </td>

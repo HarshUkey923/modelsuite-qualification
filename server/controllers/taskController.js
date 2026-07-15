@@ -40,10 +40,25 @@ const getTaskById = async (req, res) => {
 const createTask = async (req, res) => {
   const { title, description, status, assignedTo, dueDate } = req.body;
 
+  const plainDescription = description
+  ?.replace(/<[^>]+>/g, "")
+  .trim();
+
+  if (
+    !title?.trim() ||
+    !plainDescription ||
+    !status ||
+    !dueDate
+  ) {
+    return res.status(400).json({
+      message: "Title, description, status and due date are required.",
+    });
+  }
+
   try {
     const task = await Task.create({
-      title,
-      description,
+      title: title.trim(),
+      description: description,
       status,
       assignedTo: assignedTo || null,
       dueDate,
@@ -52,8 +67,18 @@ const createTask = async (req, res) => {
 
     res.status(201).json(task);
   } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
+
+      if (error.name === "ValidationError") {
+          return res.status(400).json({
+              message: error.message,
+          });
+      }
+
+      res.status(500).json({
+          message: error.message,
+      });
+
+    }
 };
 
 // @desc  Update a task
@@ -64,11 +89,28 @@ const updateTask = async (req, res) => {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ message: 'Task not found' });
     // including internal fields like createdBy or __v
-    const updated = await Task.findByIdAndUpdate(
-      req.params.id,
-      { ...req.body },
-      { new: true }
-    ).populate('assignedTo', 'name email');
+    const {
+    title,
+    description,
+    status,
+    assignedTo,
+    dueDate,
+} = req.body;
+
+const updated = await Task.findByIdAndUpdate(
+    req.params.id,
+    {
+        title,
+        description,
+        status,
+        assignedTo,
+        dueDate,
+    },
+    {
+        new: true,
+        runValidators: true,
+    }
+);
 
     res.json(updated);
   } catch (error) {

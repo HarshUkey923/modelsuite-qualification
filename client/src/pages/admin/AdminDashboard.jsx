@@ -4,6 +4,8 @@ import TasksTable from '../../components/admin/TasksTable';
 import CreateTaskModal from '../../components/admin/CreateTaskModal';
 import EditTaskModal from '../../components/admin/EditTaskModal';
 import { fetchAllTasks } from '../../api/tasks';
+import LoadingButton from '../../components/admin/LoadingButton';
+import { Menu } from "lucide-react";
 
 /* ── Search icon ── */
 const IconSearch = () => (
@@ -26,6 +28,8 @@ const AdminDashboard = () => {
   const [editTask, setEditTask]     = useState(null);
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const loadTasks = async () => {
     try {
@@ -63,11 +67,19 @@ const AdminDashboard = () => {
   });
 
   return (
-    <div className="flex min-h-screen" style={{ background: '#050505' }}>
-      <Sidebar />
+    <div className="min-w-0 flex-1 min-h-screen" style={{ background: '#050505' }}>
+      <Sidebar 
+      isOpen={sidebarOpen}
+      onClose={() => setSidebarOpen(false)}
+      />
 
-      <main className="ml-[240px] flex-1 px-8 py-8" style={{ maxWidth: 'calc(100vw - 240px)' }}>
-
+      <main className="flex-1 px-4 py-6 md:ml-[240px] md:px-8 md:py-8">
+        <button
+        className="md:hidden mb-4"
+        onClick={() => setSidebarOpen(true)}
+      >
+        <Menu size={24} color="white" />
+      </button>
         {/* Page header */}
         <div className="flex items-center justify-between mb-7 page-section">
           <div>
@@ -80,16 +92,18 @@ const AdminDashboard = () => {
             </p>
           </div>
 
-          <button
+          <LoadingButton
+            loading={loading}
+            loadingText="Creating..."
             onClick={() => setShowCreate(true)}
-            className="btn-gradient flex items-center gap-2 px-4 py-2.5 rounded-[10px] text-[13px] font-semibold cursor-pointer font-sans">
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
             <IconPlus />
             Create Task
-          </button>
+          </LoadingButton>
         </div>
 
         {/* Stats grid */}
-        <div className="grid grid-cols-4 gap-4 mb-6 page-section">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6 page-section">
           {statCards.map(({ label, value, colorClass, valueColor }) => (
             <div key={label} className={`stat-card ${colorClass}`}>
               <span className="block text-[10.5px] font-semibold uppercase tracking-[0.08em] mb-3"
@@ -107,7 +121,7 @@ const AdminDashboard = () => {
         {/* Tasks table */}
         <div className="tasks-container page-section">
           {/* Table toolbar */}
-          <div className="table-header-bar">
+          <div className="table-header-bar flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-[15px] font-semibold"
                 style={{ color: '#E5E2E1', fontFamily: 'Poppins, sans-serif' }}>
@@ -135,8 +149,7 @@ const AdminDashboard = () => {
                   placeholder="Search tasks…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="search-input-glass"
-                  style={{ minWidth: '180px' }}
+                  className="search-input-glass w-full sm:w-52"
                 />
               </div>
 

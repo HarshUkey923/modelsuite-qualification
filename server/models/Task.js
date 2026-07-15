@@ -3,13 +3,27 @@ const taskSchema = new mongoose.Schema(
   {
     title: {
       type: String,
+      required: true,
+      trim: true,
     },
+
     description: {
       type: String,
+      required: true,
+      trim: true,
     },
+
     status: {
       type: String,
-      enum: ['Open', 'Claimed', 'Submitted', 'Approved', 'Rejected'],
+      required: true,
+      default: "Open",
+      enum: [
+        "Open",
+        "Claimed",
+        "Submitted",
+        "Approved",
+        "Rejected",
+      ],
     },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
@@ -17,6 +31,7 @@ const taskSchema = new mongoose.Schema(
     },
     dueDate: {
       type: String,
+      required: true
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,

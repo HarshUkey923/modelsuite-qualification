@@ -8,6 +8,7 @@ const REVIEW_STATUS_CLASS = {
 
 const SubmissionReviewModal = ({ submission, onClose, onReviewed }) => {
 
+
   const handleReview = async (status) => {
     try {
       await reviewSubmission(submission._id, status);

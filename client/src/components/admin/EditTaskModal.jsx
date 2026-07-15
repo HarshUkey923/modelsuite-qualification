@@ -1,5 +1,7 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { updateTask, fetchTalents } from '../../api/tasks';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
 
 const STATUS_OPTIONS = ['Open', 'Claimed', 'Submitted', 'Approved', 'Rejected'];
 const inputCls = 'w-full bg-bg-input border border-border rounded-lg px-3.5 py-2.5 text-sm text-text-primary outline-none placeholder:text-[#4e4a6e] focus:border-primary focus:ring-[3px] focus:ring-primary/15 transition-all font-sans resize-y';
@@ -14,23 +16,56 @@ const EditTaskModal = ({ task, onClose, onUpdated }) => {
     dueDate:     task.dueDate     || '',
   });
   const [talents, setTalents] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [, forceUpdate] = useState(0);
 
-  useState(() => {
-    fetchTalents().then(({ data }) => setTalents(data)).catch(() => {});
-  }, []);
+  useEffect(() => {
+    fetchTalents()
+        .then(({ data }) => setTalents(data))
+        .catch(() => {});
+}, []);
 
   const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
+
+  const editor = useEditor({
+  extensions: [StarterKit],
+  content: form.description,
+  onUpdate: ({ editor }) => {
+    setForm(prev => ({
+      ...prev,
+      description: editor.getHTML(),
+    }));
+  },
+});
+
+useEffect(() => {
+  if (!editor) return;
+
+  const update = () => forceUpdate((v) => v + 1);
+
+  editor.on("transaction", update);
+
+  return () => {
+    editor.off("transaction", update);
+  };
+}, [editor]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      setSubmitting(true);
       const { data } = await updateTask(task._id, { ...form, assignedTo: form.assignedTo || null });
       onUpdated(data);
       onClose();
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to update task');
-    }
+    } finally {
+
+    setSubmitting(false);
+
+}
   };
+  
 
   return (
     <div className="fixed inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center z-[200] p-6"
@@ -51,8 +86,63 @@ const EditTaskModal = ({ task, onClose, onUpdated }) => {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className={labelCls}>Description</label>
-            <textarea name="description" value={form.description} onChange={handleChange} rows={3} className={inputCls} />
+            <div className="mb-2 flex flex-wrap gap-2 rounded-t-lg border border-border bg-bg-card p-2">
+                <button
+                type="button"
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+                className={`rounded px-2 py-1 transition ${
+                    editor?.isActive("bold")
+                        ? "bg-primary text-white"
+                        : "hover:bg-gray-700"
+                }`}
+                >
+                    <b>B</b>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleItalic().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("italic")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}    
+                    >
+                    <i>I</i>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("bulletList")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}
+                >
+                    • List
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("orderedList")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}
+                >
+                    1. List
+                </button>
+            </div>
+
+            {/* Editor */}
+            <div className="rounded-b-lg border border-border bg-bg-input">
+              <EditorContent editor={editor}/>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -84,8 +174,9 @@ const EditTaskModal = ({ task, onClose, onUpdated }) => {
               Cancel
             </button>
             <button type="submit"
+            disabled = {submitting}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer btn-gradient border-none font-sans">
-              Save Changes
+              {submitting ? "Saving..." : "Save Changes"}
             </button>
           </div>
         </form>

@@ -46,13 +46,24 @@ const navItems = [
   { label: 'Talents',     path: '/admin/talents',     Icon: IconTalents     },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({isOpen, onClose}) => {
   const { user, logout } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
 
   return (
-    <aside className="fixed inset-y-0 left-0 w-[240px] flex flex-col z-50"
+    <>
+    {isOpen && (
+        <div
+        className="fixed inset-0 bg-black/50 z-40 md:hidden"
+        onClick={onClose}
+        />
+      )}
+    <aside className={`fixed inset-y-0 left-0 z-50 w-[240px] flex flex-col
+                    transform transition-transform duration-300
+                    ${isOpen ? "translate-x-0" : "-translate-x-full"}
+                    md:translate-x-0
+                    `}
       style={{ background: '#0D0D0D' }}>
 
       {/* Brand */}
@@ -73,7 +84,8 @@ const Sidebar = () => {
           const isActive = location.pathname === path;
           return (
             <button key={path}
-              onClick={() => navigate(path)}
+              onClick={() => {navigate(path); 
+                             onClose?.();}}
               className={`nav-item ${isActive ? 'nav-active' : ''}`}>
               <Icon />
               <span>{label}</span>
@@ -108,6 +120,7 @@ const Sidebar = () => {
         </div>
       </div>
     </aside>
+    </>
   );
 };
 

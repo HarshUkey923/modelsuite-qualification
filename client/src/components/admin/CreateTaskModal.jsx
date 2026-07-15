@@ -1,5 +1,7 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { createTask, fetchTalents } from '../../api/tasks';
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 
 const STATUS_OPTIONS = ['Open', 'Claimed', 'Submitted', 'Approved', 'Rejected'];
 
@@ -10,24 +12,54 @@ const CreateTaskModal = ({ onClose, onCreated }) => {
   const [form, setForm] = useState({ title: '', description: '', status: 'Open', assignedTo: '', dueDate: '' });
   const [talents, setTalents] = useState([]);
   const [loadingTalents, setLoadingTalents] = useState(false);
-  useState(() => {
-    setLoadingTalents(true);
+  const [submitting, setSubmitting] = useState(false);
+  useEffect(() => {
     fetchTalents()
-      .then(({ data }) => setTalents(data))
-      .catch(() => alert('Failed to load talents'))
-      .finally(() => setLoadingTalents(false));
-  }, []);
+        .then(({ data }) => setTalents(data))
+        .catch(() => alert("Failed to load talents"))
+        .finally(() => setLoadingTalents(false));
+}, []);
+
+  const editor = useEditor({
+  extensions: [StarterKit],
+  content: form.description,
+  onUpdate: ({ editor }) => {
+    setForm(prev => ({
+      ...prev,
+      description: editor.getHTML(),
+    }));
+  },
+});
+
+const [, forceUpdate] = useState(0);
+
+useEffect(() => {
+  if (!editor) return;
+
+  const update = () => forceUpdate((v) => v + 1);
+
+  editor.on("transaction", update);
+
+  return () => {
+    editor.off("transaction", update);
+  };
+}, [editor]);
 
   const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      setSubmitting(true);
       const { data } = await createTask({ ...form, assignedTo: form.assignedTo || undefined });
       onCreated(data);
       onClose();
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to create task');
+    } finally {
+
+        setSubmitting(false);
+
     }
   };
 
@@ -55,8 +87,65 @@ const CreateTaskModal = ({ onClose, onCreated }) => {
 
           <div className="flex flex-col gap-1.5">
             <label className={labelCls}>Description</label>
-            <textarea name="description" value={form.description} onChange={handleChange}
-              rows={3} placeholder="Describe the task deliverables..." className={inputCls} />
+          {/* Toolbar */}
+            <div className="mb-2 flex flex-wrap gap-2 rounded-t-lg border border-border bg-bg-card p-2">
+                <button
+                type="button"
+                onClick={() => editor?.chain().focus().toggleBold().run()}
+                className={`rounded px-2 py-1 transition ${
+                    editor?.isActive("bold")
+                        ? "bg-primary text-white"
+                        : "hover:bg-gray-700"
+                }`}
+                >
+                    <b>B</b>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleItalic().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("italic")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}    
+                    >
+                    <i>I</i>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleBulletList().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("bulletList")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}
+                >
+                    • List
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                    className={`rounded px-2 py-1 transition
+                    ${
+                        editor?.isActive("orderedList")
+                            ? "bg-primary text-white"
+                            : "hover:bg-gray-700"
+                    }`}
+                >
+                    1. List
+                </button>
+            </div>
+
+            {/* Editor */}
+            <div className="rounded-b-lg border border-border bg-bg-input">
+              <EditorContent editor={editor}/>
+            </div>
+            
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -91,8 +180,9 @@ const CreateTaskModal = ({ onClose, onCreated }) => {
               Cancel
             </button>
             <button type="submit"
+            disabled={submitting}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer btn-gradient border-none font-sans">
-              Create Task
+              {submitting ? "Creating..." : "Create Task"}
             </button>
           </div>
         </form>
