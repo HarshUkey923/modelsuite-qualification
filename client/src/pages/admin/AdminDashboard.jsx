@@ -28,7 +28,7 @@ const AdminDashboard = () => {
   const [editTask, setEditTask]     = useState(null);
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const loadTasks = async () => {
